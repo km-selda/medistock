@@ -1,0 +1,56 @@
+@model MediStock.ViewModels.SupplyFormViewModel
+
+@{
+    ViewData["Title"] = "Edit Medical Supply";
+}
+
+<h2>Edit Medical Supply</h2>
+
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly"></div>
+
+    <div>
+        <label asp-for="SupplyCode"></label><br />
+        <input asp-for="SupplyCode" />
+        <span asp-validation-for="SupplyCode"></span>
+    </div>
+
+    <div>
+        <label asp-for="Name"></label><br />
+        <input asp-for="Name" />
+        <span asp-validation-for="Name"></span>
+    </div>
+
+    <div>
+        <label asp-for="Category"></label><br />
+        <input asp-for="Category" />
+        <span asp-validation-for="Category"></span>
+    </div>
+
+    <div>
+        <label asp-for="Quantity"></label><br />
+        <input asp-for="Quantity" type="number" />
+        <span asp-validation-for="Quantity"></span>
+    </div>
+
+    <div>
+        <label asp-for="MinStock"></label><br />
+        <input asp-for="MinStock" type="number" />
+        <span asp-validation-for="MinStock"></span>
+    </div>
+
+    <div>
+        <label asp-for="ExpirationDate"></label><br />
+        <input asp-for="ExpirationDate" type="date" />
+        <span asp-validation-for="ExpirationDate"></span>
+    </div>
+
+    <br />
+    <button type="submit">Update Supply</button>
+    <a asp-action="Index">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

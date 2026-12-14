@@ -1,0 +1,24 @@
+@model MediStock.Models.MedicalSupply
+
+@{
+    ViewData["Title"] = "Delete Medical Supply";
+}
+
+<h2>Delete Medical Supply</h2>
+
+<p>Are you sure you want to delete this supply?</p>
+
+<div>
+    <p><strong>Code:</strong> @Model.SupplyCode</p>
+    <p><strong>Name:</strong> @Model.Name</p>
+    <p><strong>Category:</strong> @Model.Category</p>
+    <p><strong>Quantity:</strong> @Model.Quantity</p>
+    <p><strong>Min Stock:</strong> @Model.MinStock</p>
+    <p><strong>Expiration Date:</strong> @Model.ExpirationDate.ToString("yyyy-MM-dd")</p>
+</div>
+
+<form asp-action="Delete" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit">Confirm Delete</button>
+    <a asp-action="Index">Cancel</a>
+</form>

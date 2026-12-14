@@ -1,0 +1,210 @@
+@model MediStock.ViewModels.SupplyListViewModel
+
+@{
+    ViewData["Title"] = "Medical Supplies";
+    var today = DateTime.Today;
+    var warningCutoff = today.AddDays(30);
+
+    var currentRole = Context.Session.GetString("CurrentRole");
+    if (string.IsNullOrWhiteSpace(currentRole))
+    {
+        currentRole = "Administrator";
+    }
+
+    var canManageSupplies = currentRole == "Administrator" || currentRole == "Inventory Staff";
+    var canDeleteSupplies = currentRole == "Administrator";
+}
+
+<h2>Medical Supplies</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div>Total Supplies</div>
+            <h3>@Model.TotalSupplies</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div>Low Stock (Needs Reorder)</div>
+            <h3>@Model.LowStockCount</h3>
+            @if (Model.LowStockCount > 0)
+            {
+                if (canManageSupplies)
+                {
+                    <small class="text-danger">⚠ Action needed! Please review reorder.</small>
+                }
+                else
+                {
+                    <small class="text-dark">⚠ Low stock notice.</small>
+                }
+            }
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-3">
+            <div>Expiring in 30 Days or Expired</div>
+            <h3>@Model.ExpiringOrExpiredCount</h3>
+        </div>
+    </div>
+</div>
+
+@if (canManageSupplies)
+{
+    <div class="mb-3">
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ Add Supply</a>
+        <a asp-action="Reports" class="btn btn-outline-primary btn-sm">View Reports</a>
+    </div>
+}
+
+<form asp-action="Index" method="get" class="mb-3">
+    <input type="text" name="searchTerm" value="@Model.SearchTerm" placeholder="Search by code, name, or category..." />
+
+    <select name="category">
+        <option value="">Categories</option>
+        @foreach (var cat in Model.Categories)
+        {
+            if (cat == Model.SelectedCategory)
+            {
+                <option value="@cat" selected="selected">@cat</option>
+            }
+            else
+            {
+                <option value="@cat">@cat</option>
+            }
+        }
+    </select>
+
+    <select name="status">
+        <option value="">Statuses</option>
+        @if (Model.SelectedStatus == "LowStock")
+        {
+            <option value="LowStock" selected="selected">Low Stock</option>
+        }
+        else
+        {
+            <option value="LowStock">Low Stock</option>
+        }
+
+        @if (Model.SelectedStatus == "ExpiringSoon")
+        {
+            <option value="ExpiringSoon" selected="selected">Expiring Soon</option>
+        }
+        else
+        {
+            <option value="ExpiringSoon">Expiring Soon</option>
+        }
+
+        @if (Model.SelectedStatus == "Expired")
+        {
+            <option value="Expired" selected="selected">Expired</option>
+        }
+        else
+        {
+            <option value="Expired">Expired</option>
+        }
+
+        @if (Model.SelectedStatus == "OK")
+        {
+            <option value="OK" selected="selected">OK</option>
+        }
+        else
+        {
+            <option value="OK">OK</option>
+        }
+    </select>
+
+    <button type="submit">Search</button>
+</form>
+
+@if (Model.Supplies.Count == 0)
+{
+    <p>No medical supplies found.</p>
+}
+else
+{
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Quantity</th>
+                <th>Min Stock</th>
+                <th>Expiration Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.Supplies)
+            {
+                var expDate = item.ExpirationDate.Date;
+                string statusText;
+
+                if (expDate < today)
+                {
+                    statusText = "Expired";
+                }
+                else if (expDate <= warningCutoff)
+                {
+                    statusText = "Expiring Soon";
+                }
+                else if (item.Quantity <= item.MinStock)
+                {
+                    statusText = "Low Stock";
+                }
+                else
+                {
+                    statusText = "OK";
+                }
+
+                <tr>
+                    <td>@item.SupplyCode</td>
+                    <td>@item.Name</td>
+                    <td>@item.Category</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.MinStock</td>
+                    <td>@item.ExpirationDate.ToString("yyyy-MM-dd")</td>
+                    <td><strong>@statusText</strong></td>
+                    <td>
+                        @if (canManageSupplies)
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.Id">Edit</a>
+                        }
+
+                        @if (canDeleteSupplies)
+                        {
+                            if (canManageSupplies)
+                            {
+                                <text> | </text>
+                            }
+                            <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                        }
+
+                        <form asp-action="Deduct" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="amount" value="1" />
+                            <button type="submit">-1</button>
+                        </form>
+
+                        <form asp-action="Deduct" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="hidden" name="amount" value="5" />
+                            <button type="submit">-5</button>
+                        </form>
+
+                        <form asp-action="Deduct" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <input type="number" name="amount" min="1" value="1" style="width:60px;" />
+                            <button type="submit">Deduct</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

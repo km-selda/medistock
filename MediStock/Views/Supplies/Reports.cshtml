@@ -1,0 +1,90 @@
+@model MediStock.ViewModels.InventoryReportViewModel
+
+@{
+    ViewData["Title"] = "Inventory & Reorder Report";
+}
+
+<h2>Inventory &amp; Reorder Report</h2>
+<p>Generated: @Model.GeneratedAt.ToString("yyyy-MM-dd hh:mm tt")</p>
+
+<p>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Back to Supplies</a>
+    <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Print Report</button>
+</p>
+
+<h4>Low Stock (Reorder Requests)</h4>
+@if (Model.LowStockItems.Count == 0)
+{
+    <p>No low-stock items right now.</p>
+}
+else
+{
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Qty</th>
+                <th>Min Stock</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.LowStockItems)
+            {
+                <tr>
+                    <td>@item.SupplyCode</td>
+                    <td>@item.Name</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.MinStock</td>
+                    <td>
+                        <form asp-action="ApproveReorder" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+                            <button type="submit">Approve Reorder</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<h4>Expiring Soon (Within 30 Days) &amp; Expired</h4>
+@if (Model.ExpiringSoonItems.Count == 0 && Model.ExpiredItems.Count == 0)
+{
+    <p>No expiring or expired supplies right now.</p>
+}
+else
+{
+    <table border="1" cellpadding="6" cellspacing="0">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Qty</th>
+                <th>Expiration Date</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.ExpiringSoonItems)
+            {
+                <tr>
+                    <td>@item.SupplyCode</td>
+                    <td>@item.Name</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.ExpirationDate.ToString("yyyy-MM-dd") (Expiring Soon)</td>
+                </tr>
+            }
+            @foreach (var item in Model.ExpiredItems)
+            {
+                <tr>
+                    <td>@item.SupplyCode</td>
+                    <td>@item.Name</td>
+                    <td>@item.Quantity</td>
+                    <td>@item.ExpirationDate.ToString("yyyy-MM-dd") (Expired)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
